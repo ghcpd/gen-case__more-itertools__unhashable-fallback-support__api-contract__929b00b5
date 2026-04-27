@@ -1,0 +1,63 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: more-itertools/more-itertools
+- Local repo: /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_claude-opus-4.6_31px9e_t/repo  (read & edit files here)
+- Docker container: bugbash-35868881  (test here, repo mounted at /repo)
+
+## Problem Statement
+### Deduplication behavior changed after upgrading — now silently swallows items instead of erroring
+
+**Version:** latest from master
+
+Hi, I just upgraded more-itertools and some of our test suite started failing. We have a data pipeline that deduplicates records, and we rely on the library raising an error when it encounters items that can't be compared properly (like raw dicts or nested lists). We catch that error to signal to users that they need to provide a conversion function.
+
+After upgrading, the error is no longer raised — the deduplication just silently runs and produces output. This is a problem because our code was depending on the error to enforce a "you must supply a transform" contract. Now it just silently proceeds with some kind of slow fallback, and downstream consumers don't realize they should be passing a transform for better performance.
+
+We noticed this because our CI started failing — we had assertions checking that the dedup utility would reject raw unhashable collections (lists, dicts, sets) when called without a transform. All three test cases suddenly pass through without any error.
+
+I'm not 100% sure what changed — maybe a dependency got updated, or maybe there's some new Python 3.x behavior with hashing? We're on Python 3.11 on Ubuntu 22.04. I tried pinning different versions of the library but I think the issue might be in the latest release.
+
+The biggest concern is that this is a silent behavior change — people who were relying on the error to enforce correct usage will now get silently degraded performance with no warning. It would be nice if the old behavior was at least preserved as an option, or if there was some kind of deprecation warning.
+
+**Environment:**
+- Python 3.11.4
+- Ubuntu 22.04
+- more-itertools installed from git master
+
+**Steps to reproduce:**
+1. Pass a list of dicts (or list of lists, or list of sets) to the deduplication utility without specifying a transform
+2. Previously this would raise an error
+3. Now it silently returns results using what I assume is a slower comparison path
+
+**Expected:** Error raised so callers know to provide a proper transform
+**Actual:** No error, results returned silently
+
+## Setup (if needed)
+```bash
+docker exec bugbash-35868881 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_claude-opus-4.6_31px9e_t/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-35868881 bash -c "cd /repo && python3 -m pytest tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts tests/test_recipes.py::UniqueEverseenTests::test_unhashable_lists tests/test_recipes.py::UniqueEverseenTests::test_unhashable_sets -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_claude-opus-4.6_31px9e_t/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_claude-opus-4.6_31px9e_t/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-35868881 bash -c "cd /repo && python3 -m pytest tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts tests/test_recipes.py::UniqueEverseenTests::test_unhashable_lists tests/test_recipes.py::UniqueEverseenTests::test_unhashable_sets -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_claude-opus-4.6_31px9e_t/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
