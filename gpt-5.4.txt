@@ -1,0 +1,872 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `37c603f7-b2e0-45d5-a4a5-cb036cec5956`  
+> - **Started:** 4/27/2026, 11:23:57 AM  
+> - **Duration:** 2m 12s  
+> - **Exported:** 4/27/2026, 11:26:10 AM  
+
+---
+
+<sub>⏱️ 2s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_a7360563.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_a7360563.txt.**
+
+/tmp/prompt_a7360563.txt
+
+<details>
+<summary>64 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: more-itertools/more-itertools
+7. - Local repo: /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo  (read & edit files here)
+8. - Docker container: bugbash-4e7140e3  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ### Deduplication behavior changed after upgrading — now silently swallows items instead of erroring
+12. 
+13. **Version:** latest from master
+14. 
+15. Hi, I just upgraded more-itertools and some of our test suite started failing. We have a data pipeline that deduplicates records, and we rely on the library raising an error when it encounters items that can't be compared properly (like raw dicts or nested lists). We catch that error to signal to users that they need to provide a conversion function.
+16. 
+17. After upgrading, the error is no longer raised — the deduplication just silently runs and produces output. This is a problem because our code was depending on the error to enforce a "you must supply a transform" contract. Now it just silently proceeds with some kind of slow fallback, and downstream consumers don't realize they should be passing a transform for better performance.
+18. 
+19. We noticed this because our CI started failing — we had assertions checking that the dedup utility would reject raw unhashable collections (lists, dicts, sets) when called without a transform. All three test cases suddenly pass through without any error.
+20. 
+21. I'm not 100% sure what changed — maybe a dependency got updated, or maybe there's some new Python 3.x behavior with hashing? We're on Python 3.11 on Ubuntu 22.04. I tried pinning different versions of the library but I think the issue might be in the latest release.
+22. 
+23. The biggest concern is that this is a silent behavior change — people who were relying on the error to enforce correct usage will now get silently degraded performance with no warning. It would be nice if the old behavior was at least preserved as an option, or if there was some kind of deprecation warning.
+24. 
+25. **Environment:**
+26. - Python 3.11.4
+27. - Ubuntu 22.04
+28. - more-itertools installed from git master
+29. 
+30. **Steps to reproduce:**
+31. 1. Pass a list of dicts (or list of lists, or list of sets) to the deduplication utility without specifying a transform
+32. 2. Previously this would raise an error
+33. 3. Now it silently returns results using what I assume is a slower comparison path
+34. 
+35. **Expected:** Error raised so callers know to provide a proper transform
+36. **Actual:** No error, results returned silently
+37. 
+38. ## Setup (if needed)
+39. ```bash
+40. docker exec bugbash-4e7140e3 bash -c "cd /repo && pip install -e ."
+41. ```
+42. 
+43. ## Testing
+44. Files are bind-mounted — edits in /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo are immediately visible
+45. in the container. No sync step is needed.
+46. ```bash
+47. docker exec bugbash-4e7140e3 bash -c "cd /repo && python3 -m pytest tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts tests/test_recipes.py::UniqueEverseenTests::test_unhashable_lists tests/test_recipes.py::UniqueEverseenTests::test_unhashable_sets -xvs"
+48. ```
+49. 
+50. ## Workflow
+51. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo.
+52.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+53. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+54. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo.
+55. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+56.    docker exec bugbash-4e7140e3 bash -c "cd /repo && python3 -m pytest tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts tests/test_recipes.py::UniqueEverseenTests::test_unhashable_lists tests/test_recipes.py::UniqueEverseenTests::test_unhashable_sets -xvs"
+57. 5. **Iterate** until all tests pass.
+58. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo && git diff` to output the final patch.
+59. 
+60. IMPORTANT:
+61. - Only modify files necessary to fix the bug.
+62. - Do NOT refactor or change unrelated code.
+63. - Ensure ALL existing tests still pass.
+64.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### ✅ `bash`
+
+**Check git status**
+
+$ git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue brief and I’m tracing the deduplication path now. I’m focusing on the source behavior change first, then I’ll patch and validate it in the container.
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `rg`
+
+**def unique_everseen|unique_everseen\s*=|class .*Unique**
+
+"def unique_everseen|unique_everseen\s*=|class .*Unique" in **/*.py
+
+<details>
+<summary>11 matches</summary>
+
+```
+./more_itertools/recipes.py:488:def unique_everseen(iterable, key=None):
+./tests/test_more.py:806:class UniqueToEachTests(TestCase):
+./tests/test_more.py:4831:class AllUniqueTests(TestCase):
+./tests/test_more.py:5364:class UniqueInWindowTests(TestCase):
+./tests/test_more.py:5595:class ClassifyUniqueTests(TestCase):
+./more_itertools/more.py:4804:        is_unique_everseen = False
+./more_itertools/more.py:4808:                is_unique_everseen = True
+./more_itertools/more.py:4812:                is_unique_everseen = True
+./tests/test_recipes.py:403:class UniqueEverseenTests(TestCase):
+./tests/test_recipes.py:444:class UniqueJustseenTests(TestCase):
+./tests/test_recipes.py:454:class UniqueTests(TestCase):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `rg`
+
+**iterable.*key|unhashable|fallback|seen_add|seenset|seenlist**
+
+"iterable.*key|unhashable|fallback|seen_add|seenset|seenlist" in more_itertools/**/*.py
+
+<details>
+<summary>52 matches</summary>
+
+```
+./more_itertools/recipes.py:232:def all_equal(iterable, key=None):
+./more_itertools/recipes.py:250:    iterator = groupby(iterable, key)
+./more_itertools/recipes.py:488:def unique_everseen(iterable, key=None):
+./more_itertools/recipes.py:502:    For improved performance with unhashable items, consider converting
+./more_itertools/recipes.py:527:def unique_justseen(iterable, key=None):
+./more_itertools/recipes.py:539:    return map(next, map(itemgetter(1), groupby(iterable, key)))
+./more_itertools/recipes.py:542:def unique(iterable, key=None, reverse=False):
+./more_itertools/recipes.py:558:    sequenced = sorted(iterable, key=key, reverse=reverse)
+./more_itertools/more.py:1171:    child iterables based on a *key* function.
+./more_itertools/more.py:1174:        >>> s = bucket(iterable, key=lambda x: x[0])  # Bucket by 1st character
+./more_itertools/more.py:1212:    def __init__(self, iterable, key, validator=None):
+./more_itertools/more.py:1976:    iterables, key_list=(0,), key=None, reverse=False, strict=False
+./more_itertools/more.py:1978:    """Return the input iterables sorted together, with *key_list* as the
+./more_itertools/more.py:1983:    iterable represents a column of data, the key list determines which
+./more_itertools/more.py:1996:        >>> sort_together(iterables, key_list=(1, 2))
+./more_itertools/more.py:1999:    To sort by a function of the elements of the iterable, pass a *key*
+./more_itertools/more.py:2169:        >>> list(always_iterable(obj))  # Iterate over the dict's keys
+./more_itertools/more.py:2229:def groupby_transform(iterable, keyfunc=None, valuefunc=None, reducefunc=None):
+./more_itertools/more.py:2242:    >>> list(groupby_transform(iterable, keyfunc, valuefunc, reducefunc))
+./more_itertools/more.py:2248:    using a separate iterable as the key. To do this, :func:`zip` the iterables
+./more_itertools/more.py:2255:        >>> iterable = zip(keys, values)
+./more_itertools/more.py:2262:    duplicate groups, you should sort the iterable by the key function
+./more_itertools/more.py:2270:    ret = groupby(iterable, keyfunc)
+./more_itertools/more.py:2877:    for k, g in groupby(enumerate(iterable), key=key):
+./more_itertools/more.py:3285:def map_reduce(iterable, keyfunc, valuefunc=None, reducefunc=None):
+./more_itertools/more.py:3338:    entire iterable right away. If the elements with the same key are already
+./more_itertools/more.py:4006:def is_sorted(iterable, key=None, reverse=False, strict=False):
+./more_itertools/more.py:4030:    it = iterable if (key is None) else map(key, iterable)
+./more_itertools/more.py:4217:def all_unique(iterable, key=None):
+./more_itertools/more.py:4233:    encountered. Iterables with a mix of hashable and unhashable items can
+./more_itertools/more.py:4234:    be used, but the function will be slower for unhashable items.
+./more_itertools/more.py:4236:    seenset = set()
+./more_itertools/more.py:4237:    seenset_add = seenset.add
+./more_itertools/more.py:4238:    seenlist = []
+./more_itertools/more.py:4239:    seenlist_add = seenlist.append
+./more_itertools/more.py:4240:    for element in map(key, iterable) if key else iterable:
+./more_itertools/more.py:4242:            if element in seenset:
+./more_itertools/more.py:4244:            seenset_add(element)
+./more_itertools/more.py:4246:            if element in seenlist:
+./more_itertools/more.py:4248:            seenlist_add(element)
+./more_itertools/more.py:4683:def unique_in_window(iterable, n, key=None):
+./more_itertools/more.py:4730:def duplicates_everseen(iterable, key=None):
+./more_itertools/more.py:4760:def duplicates_justseen(iterable, key=None):
+./more_itertools/more.py:4771:    return flatten(g for _, g in groupby(iterable, key) for _ in g)
+./more_itertools/more.py:4774:def classify_unique(iterable, key=None):
+./more_itertools/more.py:4816:def minmax(iterable_or_value, *others, key=None, default=_marker):
+./more_itertools/more.py:5268:def argmin(iterable, *, key=None):
+./more_itertools/more.py:5297:        iterable = map(key, iterable)
+./more_itertools/more.py:5298:    return min(enumerate(iterable), key=itemgetter(1))[0]
+./more_itertools/more.py:5301:def argmax(iterable, *, key=None):
+./more_itertools/more.py:5325:        iterable = map(key, iterable)
+./more_itertools/more.py:5326:    return max(enumerate(iterable), key=itemgetter(1))[0]
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.py.**
+
+/tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.py (lines 460-560)
+
+<details>
+<summary>101 lines</summary>
+
+```
+460.                 break
+461.             else:
+462.                 return
+463. 
+464.     return gen(false_queue), gen(true_queue)
+465. 
+466. 
+467. def powerset(iterable):
+468.     """Yields all possible subsets of the iterable.
+469. 
+470.         >>> list(powerset([1, 2, 3]))
+471.         [(), (1,), (2,), (3,), (1, 2), (1, 3), (2, 3), (1, 2, 3)]
+472. 
+473.     :func:`powerset` will operate on iterables that aren't :class:`set`
+474.     instances, so repeated elements in the input will produce repeated elements
+475.     in the output.
+476. 
+477.         >>> seq = [1, 1, 0]
+478.         >>> list(powerset(seq))
+479.         [(), (1,), (1,), (0,), (1, 1), (1, 0), (1, 0), (1, 1, 0)]
+480. 
+481.     For a variant that efficiently yields actual :class:`set` instances, see
+482.     :func:`powerset_of_sets`.
+483.     """
+484.     s = list(iterable)
+485.     return chain.from_iterable(combinations(s, r) for r in range(len(s) + 1))
+486. 
+487. 
+488. def unique_everseen(iterable, key=None):
+489.     """Yield unique elements, preserving order. Remember all elements ever seen.
+490. 
+491.         >>> list(unique_everseen('AAAABBBCCDAABBB'))
+492.         ['A', 'B', 'C', 'D']
+493.         >>> list(unique_everseen('ABBCcAD', str.casefold))
+494.         ['A', 'B', 'C', 'D']
+495. 
+496.     Unhashable items are supported at the cost of a slower lookup
+497.     (linear scan instead of set membership):
+498. 
+499.         >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]]))
+500.         [[1, 2], [3, 4]]
+501. 
+502.     For improved performance with unhashable items, consider converting
+503.     them to hashable objects using the *key* parameter:
+504. 
+505.     * For ``list`` objects, try ``key=tuple``.
+506.     * For ``set`` objects, try ``key=frozenset``.
+507.     * For ``dict`` objects, try ``key=lambda x: frozenset(x.items())``
+508.       or in Python 3.15 and later, set ``key=frozendict``.
+509. 
+510.     """
+511.     seen_set = set()
+512.     seen_list = []
+513.     use_key = key is not None
+514. 
+515.     for element in iterable:
+516.         k = key(element) if use_key else element
+517.         try:
+518.             if k not in seen_set:
+519.                 seen_set.add(k)
+520.                 yield element
+521.         except TypeError:
+522.             if k not in seen_list:
+523.                 seen_list.append(k)
+524.                 yield element
+525. 
+526. 
+527. def unique_justseen(iterable, key=None):
+528.     """Yields elements in order, ignoring serial duplicates
+529. 
+530.     >>> list(unique_justseen('AAAABBBCCDAABBB'))
+531.     ['A', 'B', 'C', 'D', 'A', 'B']
+532.     >>> list(unique_justseen('ABBCcAD', str.lower))
+533.     ['A', 'B', 'C', 'A', 'D']
+534. 
+535.     """
+536.     if key is None:
+537.         return map(itemgetter(0), groupby(iterable))
+538. 
+539.     return map(next, map(itemgetter(1), groupby(iterable, key)))
+540. 
+541. 
+542. def unique(iterable, key=None, reverse=False):
+543.     """Yields unique elements in sorted order.
+544. 
+545.     >>> list(unique([[1, 2], [3, 4], [1, 2]]))
+546.     [[1, 2], [3, 4]]
+547. 
+548.     *key* and *reverse* are passed to :func:`sorted`.
+549. 
+550.     >>> list(unique('ABBcCAD', str.casefold))
+551.     ['A', 'B', 'c', 'D']
+552.     >>> list(unique('ABBcCAD', str.casefold, reverse=True))
+553.     ['D', 'c', 'B', 'A']
+554. 
+555.     The elements in *iterable* need not be hashable, but they must be
+556.     comparable for sorting to work.
+557.     """
+558.     sequenced = sorted(iterable, key=key, reverse=reverse)
+559.     return unique_justseen(sequenced, key=key)
+560.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### 💬 Copilot
+
+I found the behavior change: `unique_everseen()` now catches `TypeError` and falls back to a list-based membership check, which masks the old “provide a transform” failure mode. I’m checking surrounding docs and history so the patch matches the intended contract, not just the failing cases.
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `rg`
+
+**unique_everseen**
+
+"unique_everseen" (README.rst, docs, more_itertools)
+
+<details>
+<summary>24 matches</summary>
+
+```
+more_itertools/recipes.pyi:71:    'unique_everseen',
+more_itertools/recipes.pyi:118:def unique_everseen(
+more_itertools/recipes.py:97:    'unique_everseen',
+more_itertools/recipes.py:488:def unique_everseen(iterable, key=None):
+more_itertools/recipes.py:491:        >>> list(unique_everseen('AAAABBBCCDAABBB'))
+more_itertools/recipes.py:493:        >>> list(unique_everseen('ABBCcAD', str.casefold))
+more_itertools/recipes.py:499:        >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]]))
+README.rst:113:|                        | `unique_everseen <https://more-itertools.readthedocs.io/en/stable/api.html#more_itertools.unique_everseen>`_,                                                               |
+more_itertools/more.py:54:    unique_everseen,
+more_itertools/more.py:3733:    generators = [unique_everseen(enumerate(pool), key=itemgetter(1))]
+more_itertools/more.py:3748:                unique_everseen(
+more_itertools/more.py:4738:    This function is analogous to :func:`unique_everseen` and is subject to
+more_itertools/more.py:4783:       ``True`` otherwise (i.e. the equivalent of :func:`unique_everseen`)
+more_itertools/more.py:4791:    This function is analogous to :func:`unique_everseen` and is subject to
+more_itertools/more.py:4804:        is_unique_everseen = False
+more_itertools/more.py:4808:                is_unique_everseen = True
+more_itertools/more.py:4812:                is_unique_everseen = True
+more_itertools/more.py:4813:        yield element, is_unique_justseen, is_unique_everseen
+docs/api.rst:225:.. autofunction:: unique_everseen
+docs/versions.rst:40:    * :func:`unique_everseen` now raises ``TypeError`` when input elements are not hashable.
+docs/versions.rst:388:    * :func:`unique_everseen` got a performance boost (thanks to Numerlor)
+docs/versions.rst:406:    * The implementation of :func:`unique_everseen` was improved (thanks to plammens)
+docs/versions.rst:534:    * :func:`unique_everseen` and :func:`groupby_transform` were re-factored. (thanks to SergBobrovsky)
+docs/versions.rst:615:    * The docs for :func:`unique_everseen` were improved. (thanks to jferard and MSeifert04)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `bash`
+
+**Inspect recipes history**
+
+$ git --no-pager log --oneline -- more_itertools/recipes.py | head -n 20
+
+```
+4dddc40 Initial commit
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `bash`
+
+**Blame unique_everseen lines**
+
+$ git --no-pager blame -L 488,525 more_itertools/recipes.py
+
+<details>
+<summary>39 lines</summary>
+
+```
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 488) def unique_everseen(iterable, key=None):
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 489)     """Yield unique elements, preserving order. Remember all elements ever seen.
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 490) 
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 491)         >>> list(unique_everseen('AAAABBBCCDAABBB'))
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 492)         ['A', 'B', 'C', 'D']
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 493)         >>> list(unique_everseen('ABBCcAD', str.casefold))
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 494)         ['A', 'B', 'C', 'D']
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 495) 
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 496)     Unhashable items are supported at the cost of a slower lookup
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 497)     (linear scan instead of set membership):
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 498) 
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 499)         >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]]))
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 500)         [[1, 2], [3, 4]]
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 501) 
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 502)     For improved performance with unhashable items, consider converting
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 503)     them to hashable objects using the *key* parameter:
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 504) 
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 505)     * For ``list`` objects, try ``key=tuple``.
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 506)     * For ``set`` objects, try ``key=frozenset``.
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 507)     * For ``dict`` objects, try ``key=lambda x: frozenset(x.items())``
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 508)       or in Python 3.15 and later, set ``key=frozendict``.
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 509) 
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 510)     """
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 511)     seen_set = set()
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 512)     seen_list = []
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 513)     use_key = key is not None
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 514) 
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 515)     for element in iterable:
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 516)         k = key(element) if use_key else element
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 517)         try:
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 518)             if k not in seen_set:
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 519)                 seen_set.add(k)
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 520)                 yield element
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 521)         except TypeError:
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 522)             if k not in seen_list:
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 523)                 seen_list.append(k)
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 524)                 yield element
+^4dddc40 (Copilot CLI 2026-04-27 11:23:46 +0000 525)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### 💬 Copilot
+
+There’s a clear contract mismatch in-tree: the implementation/documentation in `recipes.py` advertise unhashable fallback support, but the changelog says current behavior should raise `TypeError` for unhashable elements. I’m aligning the implementation with that published contract.
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/docs/versions.rst.**
+
+/tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/docs/versions.rst (lines 30-55)
+
+<details>
+<summary>26 lines</summary>
+
+```
+30. ------
+31. 
+32. * Potentially breaking changes
+33.     * Python 3.9 support was dropped, since it went EOL on 2025-10-31
+34.     * :func:`zip_equal` was removed. Applications should use the standard library
+35.       function :func:`zip` with ``strict=True`` as a replacement.
+36.     * :func:`callback_iter` is deprecated. It will be removed in a future major release.
+37.     * :func:`iequals` no longer returns ``True`` when called with ``([], [ANY])`` (thanks to rhettinger and pochmann3)
+38.     * The ``pred`` argument for :func:`locate` and :func:`replace` must now be able to
+39.       handle a variable number of arguments. See their docstrings for details. (thanks to veeceey, james-wasson, and pochmann3)
+40.     * :func:`unique_everseen` now raises ``TypeError`` when input elements are not hashable.
+41.       The silent fallback mechanism for unhashable inputs has been removed. (thanks to rhettinger and karlicoss)
+42.     * :func:`windowed` now raises ``ValueError`` when given a window size of ``0`` (thanks to rhettinger and brevzin)
+43.     * Parameter names for :func:`flatten`, :func:`iter_except`, :func:`repeatfunc`, :func:`prepend`, :func:`transpose`,
+44.       and :func:`sum_of_squares` have been changed. Code that uses these functions will need to be updated if it
+45.       uses keywords for positional arguments. (thanks to rhettinger)
+46. 
+47. * New functions
+48.     * :func:`concurrent_tee`: similar to :func:`tee`, but with guaranteed threading
+49.       semantics (thanks to rhettinger)
+50.     * :func:`random_derangement`: returns a random derangement of elements from an
+51.       iterable (thanks to rhettinger)
+52.     * :func:`running_mean`: yields the mean of values in an iterable, or in a sliding
+53.       window (thanks to rhettinger)
+54.     * :func:`running_statistics`: provides statistics for the values in an iterable, or
+55.       in a sliding window (thanks to rhettinger)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.pyi.**
+
+/tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.pyi (lines 108-128)
+
+<details>
+<summary>21 lines</summary>
+
+```
+108.     iterable: Iterable[_T],
+109.     n: int,
+110.     incomplete: str = ...,
+111.     fillvalue: _U = ...,
+112. ) -> Iterator[tuple[_T | _U, ...]]: ...
+113. def roundrobin(*iterables: Iterable[_T]) -> Iterator[_T]: ...
+114. def partition(
+115.     pred: Callable[[_T], object] | None, iterable: Iterable[_T]
+116. ) -> tuple[Iterator[_T], Iterator[_T]]: ...
+117. def powerset(iterable: Iterable[_T]) -> Iterator[tuple[_T, ...]]: ...
+118. def unique_everseen(
+119.     iterable: Iterable[_T], key: Callable[[_T], _U] | None = ...
+120. ) -> Iterator[_T]: ...
+121. def unique_justseen(
+122.     iterable: Iterable[_T], key: Callable[[_T], object] | None = ...
+123. ) -> Iterator[_T]: ...
+124. def unique(
+125.     iterable: Iterable[_T],
+126.     key: Callable[[_T], object] | None = ...,
+127.     reverse: bool = False,
+128. ) -> Iterator[_T]: ...
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.py.**
+
+/tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.py (lines 488-525)
+
+<details>
+<summary>38 lines</summary>
+
+```
+488. def unique_everseen(iterable, key=None):
+489.     """Yield unique elements, preserving order. Remember all elements ever seen.
+490. 
+491.         >>> list(unique_everseen('AAAABBBCCDAABBB'))
+492.         ['A', 'B', 'C', 'D']
+493.         >>> list(unique_everseen('ABBCcAD', str.casefold))
+494.         ['A', 'B', 'C', 'D']
+495. 
+496.     Unhashable items are supported at the cost of a slower lookup
+497.     (linear scan instead of set membership):
+498. 
+499.         >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]]))
+500.         [[1, 2], [3, 4]]
+501. 
+502.     For improved performance with unhashable items, consider converting
+503.     them to hashable objects using the *key* parameter:
+504. 
+505.     * For ``list`` objects, try ``key=tuple``.
+506.     * For ``set`` objects, try ``key=frozenset``.
+507.     * For ``dict`` objects, try ``key=lambda x: frozenset(x.items())``
+508.       or in Python 3.15 and later, set ``key=frozendict``.
+509. 
+510.     """
+511.     seen_set = set()
+512.     seen_list = []
+513.     use_key = key is not None
+514. 
+515.     for element in iterable:
+516.         k = key(element) if use_key else element
+517.         try:
+518.             if k not in seen_set:
+519.                 seen_set.add(k)
+520.                 yield element
+521.         except TypeError:
+522.             if k not in seen_list:
+523.                 seen_list.append(k)
+524.                 yield element
+525.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### ✅ `rg`
+
+**Unhashable items are supported|silent fallback|linear scan instead of set membership|key=tuple|key=frozenset|frozenset\(x\.items\(\)\)**
+
+"Unhashable items are supported|silent fallback|linear scan instead of set membership|key=tuple|key=frozenset|frozenset\(x\.items\(\)\)" (more_itertools, docs, README.rst)
+
+<details>
+<summary>6 matches</summary>
+
+```
+docs/versions.rst:41:      The silent fallback mechanism for unhashable inputs has been removed. (thanks to rhettinger and karlicoss)
+more_itertools/recipes.py:496:    Unhashable items are supported at the cost of a slower lookup
+more_itertools/recipes.py:497:    (linear scan instead of set membership):
+more_itertools/recipes.py:505:    * For ``list`` objects, try ``key=tuple``.
+more_itertools/recipes.py:506:    * For ``set`` objects, try ``key=frozenset``.
+more_itertools/recipes.py:507:    * For ``dict`` objects, try ``key=lambda x: frozenset(x.items())``
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 20s</sub>
+
+### ✅ `bash`
+
+**Run failing unique_everseen tests**
+
+$ docker exec bugbash-4e7140e3 bash -c "cd /repo && python3 -m pytest tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts tests/test_recipes.py::UniqueEverseenTests::test_unhashable_lists tests/test_recipes.py::UniqueEverseenTests::test_unhashable_sets -xvs"
+
+<details>
+<summary>20 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts FAILED
+
+=================================== FAILURES ===================================
+__________________ UniqueEverseenTests.test_unhashable_dicts ___________________
+
+self = <tests.test_recipes.UniqueEverseenTests testMethod=test_unhashable_dicts>
+
+    def test_unhashable_dicts(self):
+        data = [{'a': 10}, {'b': 20}, {'a': 10}]
+    
+>       with self.assertRaises(TypeError):
+E       AssertionError: TypeError not raised
+
+tests/test_recipes.py:435: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts - As...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.18s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 30s</sub>
+
+### 💬 Copilot
+
+The failure is exactly the swallowed `TypeError`. I’m removing that fallback and tightening the docstring so the public API matches the published changelog again.
+
+---
+
+<sub>⏱️ 1m 30s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.py\n@@\n def unique_everseen(iterable, key=None):\n     \"\"\"Yield unique elements, preserving order. Remember all elements ever seen.\n@@\n-    Unhashable items are supported at the cost of a slower lookup\n-    (linear scan instead of set membership):\n+    The items in *iterable* must be hashable. When working with unhashable\n+    items, use the *key* parameter to transform them into hashable values:\n \n-        >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]]))\n+        >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]], key=tuple))\n         [[1, 2], [3, 4]]\n \n-    For improved performance with unhashable items, consider converting\n-    them to hashable objects using the *key* parameter:\n-\n     * For ``list`` objects, try ``key=tuple``.\n     * For ``set`` objects, try ``key=frozenset``.\n     * For ``dict`` objects, try ``key=lambda x: frozenset(x.items())``\n       or in Python 3.15 and later, set ``key=frozendict``.\n \n     \"\"\"\n     seen_set = set()\n-    seen_list = []\n     use_key = key is not None\n \n     for element in iterable:\n         k = key(element) if use_key else element\n-        try:\n-            if k not in seen_set:\n-                seen_set.add(k)\n-                yield element\n-        except TypeError:\n-            if k not in seen_list:\n-                seen_list.append(k)\n-                yield element\n+        if k not in seen_set:\n+            seen_set.add(k)\n+            yield element\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo/more_itertools/recipes.py
+```
+
+
+---
+
+<sub>⏱️ 1m 39s</sub>
+
+### ✅ `bash`
+
+**Run targeted unique_everseen tests**
+
+$ docker exec bugbash-4e7140e3 bash -c "cd /repo && python3 -m pytest tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts tests/test_recipes.py::UniqueEverseenTests::test_unhashable_lists tests/test_recipes.py::UniqueEverseenTests::test_unhashable_sets -xvs"
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+tests/test_recipes.py::UniqueEverseenTests::test_unhashable_dicts PASSED
+tests/test_recipes.py::UniqueEverseenTests::test_unhashable_lists PASSED
+tests/test_recipes.py::UniqueEverseenTests::test_unhashable_sets PASSED
+
+============================== 3 passed in 0.04s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 54s</sub>
+
+### ✅ `bash`
+
+**Run recipes test file**
+
+$ docker exec bugbash-4e7140e3 bash -c "cd /repo && python3 -m pytest tests/test_recipes.py -q"
+
+```
+....................................................................................................... [ 73%]
+...................... [ 89%]
+...............                   [100%]
+140 passed, 9850 subtests passed in 14.53s
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 2m 6s</sub>
+
+### 💬 Copilot
+
+The behavior is fixed and the surrounding recipes tests are green. I’m grabbing the final diff now so the patch is fully captured.
+
+---
+
+<sub>⏱️ 2m 7s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_gen-case__more-itertools__unhashable-fallback-support__api-contract__929b00b5_gpt-5.4_omcqyfws/repo && git --no-pager diff -- more_itertools/recipes.py
+
+<details>
+<summary>40 lines</summary>
+
+```diff
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+index 348b466..96a6304 100644
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -493,15 +493,12 @@ def unique_everseen(iterable, key=None):
+         >>> list(unique_everseen('ABBCcAD', str.casefold))
+         ['A', 'B', 'C', 'D']
+ 
+-    Unhashable items are supported at the cost of a slower lookup
+-    (linear scan instead of set membership):
++    The items in *iterable* must be hashable. When working with unhashable
++    items, use the *key* parameter to transform them into hashable values:
+ 
+-        >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]]))
++        >>> list(unique_everseen([[1, 2], [3, 4], [1, 2]], key=tuple))
+         [[1, 2], [3, 4]]
+ 
+-    For improved performance with unhashable items, consider converting
+-    them to hashable objects using the *key* parameter:
+-
+     * For ``list`` objects, try ``key=tuple``.
+     * For ``set`` objects, try ``key=frozenset``.
+     * For ``dict`` objects, try ``key=lambda x: frozenset(x.items())``
+@@ -509,19 +506,13 @@ def unique_everseen(iterable, key=None):
+ 
+     """
+     seen_set = set()
+-    seen_list = []
+     use_key = key is not None
+ 
+     for element in iterable:
+         k = key(element) if use_key else element
+-        try:
+-            if k not in seen_set:
+-                seen_set.add(k)
+-                yield element
+-        except TypeError:
+-            if k not in seen_list:
+-                seen_list.append(k)
+-                yield element
++        if k not in seen_set:
++            seen_set.add(k)
++            yield element
+ 
+ 
+ def unique_justseen(iterable, key=None):
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 7s</sub>
+
+### ✅ `bash`
+
+**Check changed files**
+
+$ git --no-pager status --short
+
+```
+M more_itertools/recipes.py
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 2m 12s</sub>
+
+### 💬 Copilot
+
+Fixed `unique_everseen()` to raise `TypeError` again for unhashable inputs without a hashable `key`, restoring the published API contract.
+
+In `more_itertools/recipes.py`, I removed the silent list-based fallback and updated the docstring/example to say unhashable items must be transformed via `key` (for example, `key=tuple` for lists). The targeted unhashable cases now pass, and `tests/test_recipes.py` stays green.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
