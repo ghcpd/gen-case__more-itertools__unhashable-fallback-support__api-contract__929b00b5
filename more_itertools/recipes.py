@@ -519,6 +519,8 @@ def unique_everseen(iterable, key=None):
                 seen_set.add(k)
                 yield element
         except TypeError:
+            if not use_key:
+                raise
             if k not in seen_list:
                 seen_list.append(k)
                 yield element
